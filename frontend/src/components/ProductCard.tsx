@@ -9,6 +9,7 @@ import { notify } from '@/store/notificationSlice';
 import type { Product } from '@/types';
 import { getCategoryStyle } from '@/utils/categories';
 import { formatBRL } from '@/utils/money';
+import { getProductImage } from '@/utils/productImages';
 import { QuantitySelector } from './QuantitySelector';
 import { StockChip } from './StockChip';
 
@@ -22,6 +23,7 @@ export function ProductCard({ product }: { product: Product }) {
   // Quanto ainda dá para adicionar, descontando o que já está no carrinho
   const available = Math.max(0, product.stock - inCart);
   const canAdd = !soldOut && available > 0;
+  const image = getProductImage(product.name);
   const { emoji, gradient } = getCategoryStyle(product.category);
 
   const handleAdd = () => {
@@ -47,15 +49,26 @@ export function ProductCard({ product }: { product: Product }) {
         sx={{
           position: 'relative',
           height: { xs: 120, sm: 150 },
-          background: gradient,
+          background: image ? '#c5a485' : gradient,
           display: 'grid',
           placeItems: 'center',
           filter: soldOut ? 'grayscale(0.9)' : 'none',
         }}
       >
-        <Box component="span" aria-hidden sx={{ fontSize: 64, lineHeight: 1, filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.12))' }}>
-          {emoji}
-        </Box>
+        {image ? (
+          <Box
+            component="img"
+            src={image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 58%' }}
+          />
+        ) : (
+          <Box component="span" aria-hidden sx={{ fontSize: 64, lineHeight: 1, filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.12))' }}>
+            {emoji}
+          </Box>
+        )}
         <Chip
           label={product.category}
           size="small"
