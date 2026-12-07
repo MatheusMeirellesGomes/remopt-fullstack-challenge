@@ -27,6 +27,24 @@ describe('GET /api/products', () => {
     expect(response.body.data[0].name).toBe('Café torrado');
   });
 
+  it('lista categorias distintas e combina categoria, busca e paginação', async () => {
+    await createProduct({ name: 'Café suave', category: 'Mercearia' });
+    await createProduct({ name: 'Café torrado', category: 'Mercearia' });
+    await createProduct({ name: 'Café gelado', category: 'Bebidas' });
+    await createProduct({ name: 'Arroz', category: 'Mercearia' });
+
+    const categories = await api().get('/api/products/categories');
+    expect(categories.status).toBe(200);
+    expect(categories.body).toEqual(['Bebidas', 'Mercearia']);
+
+    const response = await api().get('/api/products').query({
+      category: 'Mercearia', search: 'CAFÉ', page: 2, limit: 1,
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((product: { name: string }) => product.name)).toEqual(['Café torrado']);
+    expect(response.body.pagination).toEqual({ page: 2, limit: 1, total: 2, totalPages: 2 });
+  });
+
   it('trata % e _ da busca como texto comum', async () => {
     await createProduct({ name: 'Chocolate 70% cacau' });
     await createProduct({ name: 'Arroz' });
