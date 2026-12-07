@@ -46,7 +46,7 @@ export function ProductCard({ product }: { product: Product }) {
       <Box
         sx={{
           position: 'relative',
-          height: 150,
+          height: { xs: 120, sm: 150 },
           background: gradient,
           display: 'grid',
           placeItems: 'center',
