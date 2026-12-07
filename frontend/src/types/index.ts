@@ -25,6 +25,7 @@ export interface ProductListResponse {
 
 export interface ProductListParams {
   search?: string;
+  category?: string;
   page?: number;
   limit?: number;
 }

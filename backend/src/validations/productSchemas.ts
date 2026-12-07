@@ -6,6 +6,7 @@ export const MAX_STOCK = 100_000;
 /** Query string de GET /api/products?search=cafe&page=1&limit=12 */
 export const listProductsQuerySchema = z.object({
   search: z.string().trim().max(100, 'A busca pode ter no máximo 100 caracteres.').optional(),
+  category: z.string().trim().min(2).max(50).optional(),
   page: z.coerce
     .number({ invalid_type_error: 'page precisa ser um número.' })
     .int('page precisa ser inteiro.')

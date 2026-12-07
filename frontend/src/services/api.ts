@@ -30,10 +30,14 @@ export const marketApi = createApi({
   tagTypes: ['Product', 'Order'],
   endpoints: (builder) => ({
     getProducts: builder.query<ProductListResponse, ProductListParams>({
-      query: ({ search, page = 1, limit = 12 }) => ({
+      query: ({ search, category, page = 1, limit = 12 }) => ({
         url: '/products',
-        params: { page, limit, ...(search ? { search } : {}) },
+        params: { page, limit, ...(search ? { search } : {}), ...(category ? { category } : {}) },
       }),
+      providesTags: ['Product'],
+    }),
+    getProductCategories: builder.query<string[], void>({
+      query: () => '/products/categories',
       providesTags: ['Product'],
     }),
     getReorderProducts: builder.query<Record<number, Product>, number[]>({
@@ -73,6 +77,7 @@ export const marketApi = createApi({
 
 export const {
   useGetProductsQuery,
+  useGetProductCategoriesQuery,
   useGetReorderProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

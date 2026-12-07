@@ -13,8 +13,11 @@ function escapeLike(text: string): string {
 }
 
 /** Lista produtos com busca por nome (sem diferenciar maiúsculas) e paginação. */
-export async function listProducts({ search, page, limit }: ListProductsQuery) {
-  const where = search ? { name: { [Op.iLike]: `%${escapeLike(search)}%` } } : {};
+export async function listProducts({ search, category, page, limit }: ListProductsQuery) {
+  const where = {
+    ...(search ? { name: { [Op.iLike]: `%${escapeLike(search)}%` } } : {}),
+    ...(category ? { category } : {}),
+  };
 
   const { rows, count } = await Product.findAndCountAll({
     where,
@@ -32,6 +35,15 @@ export async function listProducts({ search, page, limit }: ListProductsQuery) {
       totalPages: Math.max(1, Math.ceil(count / limit)),
     },
   };
+}
+
+export async function listProductCategories() {
+  const products = await Product.findAll({
+    attributes: ['category'],
+    group: ['category'],
+    order: [['category', 'ASC']],
+  });
+  return products.map((product) => product.category);
 }
 
 export async function getProductById(id: number) {

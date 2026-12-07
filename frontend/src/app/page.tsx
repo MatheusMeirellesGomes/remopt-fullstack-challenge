@@ -7,6 +7,7 @@ import {
   Button,
   Grid,
   InputAdornment,
+  MenuItem,
   Pagination,
   Stack,
   TextField,
@@ -18,7 +19,7 @@ import { Hero } from '@/components/Hero';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductGridSkeleton } from '@/components/ProductGridSkeleton';
 import { useDebounce } from '@/hooks/useDebounce';
-import { getErrorMessage, useGetProductsQuery } from '@/services/api';
+import { getErrorMessage, useGetProductCategoriesQuery, useGetProductsQuery } from '@/services/api';
 import { syncWithProducts } from '@/store/cartSlice';
 import { useAppDispatch } from '@/store/hooks';
 
@@ -29,11 +30,14 @@ const PAGE_SIZE = 12;
 export default function CatalogPage() {
   const dispatch = useAppDispatch();
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search.trim());
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useGetProductsQuery({
+  const { data: categories } = useGetProductCategoriesQuery();
+  const { currentData: data, isLoading, isFetching, isError, error, refetch } = useGetProductsQuery({
     search: debouncedSearch || undefined,
+    category: category || undefined,
     page,
     limit: PAGE_SIZE,
   });
@@ -65,23 +69,41 @@ export default function CatalogPage() {
             {data ? `${data.pagination.total} ${data.pagination.total === 1 ? 'produto encontrado' : 'produtos encontrados'}` : ' '}
           </Typography>
         </Box>
-        <TextField
-          type="search"
-          placeholder="Buscar por nome..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          sx={{ width: { xs: '100%', sm: 320 }, '& .MuiOutlinedInput-root': { borderRadius: 999, bgcolor: 'background.paper' } }}
-          slotProps={{
-            htmlInput: { 'aria-label': 'Buscar produtos por nome' },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Search />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+          <TextField
+            select
+            size="small"
+            label="Categoria"
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(1);
+            }}
+            sx={{ minWidth: 160 }}
+          >
+            <MenuItem value="">Todas</MenuItem>
+            {category && !categories?.includes(category) && <MenuItem value={category}>{category}</MenuItem>}
+            {categories?.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+          </TextField>
+          <TextField
+            size="small"
+            type="search"
+            placeholder="Buscar por nome..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            sx={{ width: { xs: '100%', sm: 320 }, '& .MuiOutlinedInput-root': { borderRadius: 999, bgcolor: 'background.paper' } }}
+            slotProps={{
+              htmlInput: { 'aria-label': 'Buscar produtos por nome' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Search />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        </Stack>
       </Stack>
 
       {isError && (
@@ -98,14 +120,18 @@ export default function CatalogPage() {
         </Alert>
       )}
 
-      {isLoading && <ProductGridSkeleton count={PAGE_SIZE} />}
+      {(isLoading || (isFetching && !data)) && <ProductGridSkeleton count={PAGE_SIZE} />}
 
       {data && data.data.length === 0 && (
         <EmptyState
           emoji="🔎"
           title="Nenhum produto encontrado"
-          description={`Não encontramos nada com "${debouncedSearch}". Tente outro nome.`}
-          action={<Button onClick={() => setSearch('')}>Limpar busca</Button>}
+          description="Tente outro nome ou categoria."
+          action={<Button onClick={() => {
+            setSearch('');
+            setCategory('');
+            setPage(1);
+          }}>Limpar filtros</Button>}
         />
       )}
 
