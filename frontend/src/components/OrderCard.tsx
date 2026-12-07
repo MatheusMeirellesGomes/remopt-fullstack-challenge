@@ -1,11 +1,13 @@
 'use client';
 
+import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
   Box,
+  Button,
   Chip,
   Stack,
   Table,
@@ -22,7 +24,13 @@ import { formatDateTime } from '@/utils/date';
 import { formatBRL } from '@/utils/money';
 
 /** Uma compra do histórico: cabeçalho com data/total e tabela de itens ao expandir. */
-export function OrderCard({ order, defaultExpanded = false }: { order: Order; defaultExpanded?: boolean }) {
+interface OrderCardProps {
+  order: Order;
+  defaultExpanded?: boolean;
+  onReorder: (order: Order) => void;
+}
+
+export function OrderCard({ order, defaultExpanded = false, onReorder }: OrderCardProps) {
   const units = order.items.reduce((total, item) => total + item.quantity, 0);
 
   return (
@@ -79,6 +87,9 @@ export function OrderCard({ order, defaultExpanded = false }: { order: Order; de
             </TableFooter>
           </Table>
         </TableContainer>
+        <Button startIcon={<ReplayOutlined />} onClick={() => onReorder(order)} sx={{ mt: 2 }}>
+          Comprar novamente
+        </Button>
       </AccordionDetails>
     </Accordion>
   );

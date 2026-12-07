@@ -36,6 +36,22 @@ export const marketApi = createApi({
       }),
       providesTags: ['Product'],
     }),
+    getReorderProducts: builder.query<Record<number, Product>, number[]>({
+      async queryFn(ids, _api, _extraOptions, fetchProduct) {
+        const responses = await Promise.all(
+          ids.map((id) => fetchProduct(`/products/${id}`)),
+        );
+        const products: Record<number, Product> = {};
+        for (const response of responses) {
+          if (response.error?.status === 404) continue;
+          if (response.error) return { error: response.error };
+          const product = response.data as Product;
+          products[product.id] = product;
+        }
+        return { data: products };
+      },
+      providesTags: ['Product'],
+    }),
     createProduct: builder.mutation<Product, ProductInput>({
       query: (body) => ({ url: '/products', method: 'POST', body }),
       invalidatesTags: ['Product'],
@@ -57,6 +73,7 @@ export const marketApi = createApi({
 
 export const {
   useGetProductsQuery,
+  useGetReorderProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useGetOrdersQuery,

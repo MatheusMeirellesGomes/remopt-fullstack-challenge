@@ -2,13 +2,17 @@
 
 import { Alert, Box, Button, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import Link from 'next/link';
+import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { OrderCard } from '@/components/OrderCard';
+import { ReorderDialog } from '@/components/ReorderDialog';
 import { getErrorMessage, useGetOrdersQuery } from '@/services/api';
+import type { Order } from '@/types';
 import { formatBRL } from '@/utils/money';
 
 /** Histórico de compras: data, total e itens de cada compra. */
 export default function OrdersPage() {
+  const [reorder, setReorder] = useState<Order | null>(null);
   const { data: orders, isLoading, isError, error, refetch } = useGetOrdersQuery();
 
   const totalSpent = orders?.reduce((total, order) => total + order.totalCents, 0) ?? 0;
@@ -63,11 +67,12 @@ export default function OrdersPage() {
           </Stack>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {orders.map((order, index) => (
-              <OrderCard key={order.id} order={order} defaultExpanded={index === 0} />
+              <OrderCard key={order.id} order={order} defaultExpanded={index === 0} onReorder={setReorder} />
             ))}
           </Box>
         </>
       )}
+      {reorder && <ReorderDialog order={reorder} onClose={() => setReorder(null)} />}
     </>
   );
 }
