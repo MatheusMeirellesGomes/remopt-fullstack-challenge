@@ -42,7 +42,7 @@ export default function CartPage() {
   const hydrated = useAppSelector((state) => state.cart.hydrated);
 
   const [createOrder, { isLoading }] = useCreateOrderMutation();
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<{ message: string; cartAdjusted: boolean } | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   /**
@@ -61,13 +61,16 @@ export default function CartPage() {
       dispatch(clearCart());
       setConfirmedOrder(order);
     } catch (error) {
-      setCheckoutError(getErrorMessage(error));
       const outOfStock = getOutOfStockDetails(error);
       if (outOfStock.length > 0) {
         // Atualiza o estoque conhecido para o que o backend informou
         dispatch(syncWithProducts(outOfStock.map((p) => ({ id: p.productId, stock: p.available }))));
       }
-      dispatch(notify('Não foi possível finalizar a compra.', 'error'));
+      setCheckoutError({
+        message: getErrorMessage(error),
+        cartAdjusted: outOfStock.length > 0,
+      });
+      dispatch(notify('Não foi possível confirmar a compra.', 'error'));
     }
   };
 
@@ -86,8 +89,11 @@ export default function CartPage() {
 
       {checkoutError && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setCheckoutError(null)}>
-          <AlertTitle>Compra não finalizada</AlertTitle>
-          {checkoutError} Nada foi cobrado e o estoque não mudou. Ajustamos o carrinho ao estoque atual.
+          <AlertTitle>Compra sem confirmação</AlertTitle>
+          {checkoutError.message}
+          {checkoutError.cartAdjusted
+            ? ' Ajustamos o carrinho ao estoque atual.'
+            : ' Se o erro persistir, confira o histórico antes de tentar novamente.'}
         </Alert>
       )}
 
