@@ -1,0 +1,87 @@
+import { createApi, fetchBaseQuery, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
+import type {
+  ApiErrorBody,
+  CreateOrderInput,
+  Order,
+  Product,
+  ProductInput,
+  ProductListParams,
+  ProductListResponse,
+} from '@/types';
+
+/**
+ * Endereço da API. Variáveis NEXT_PUBLIC_* vão para o código do navegador
+ * no momento do build (no Docker, definida como build arg).
+ */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+/**
+ * RTK Query: camada de comunicação com o backend.
+ * Cada "endpoint" vira um hook (useGetProductsQuery, useCreateOrderMutation...)
+ * que cuida de loading, erro e cache.
+ *
+ * As "tags" ligam consultas e mutações: quando uma compra é criada,
+ * as tags Product e Order são invalidadas e a lista de produtos é buscada
+ * de novo (assim o estoque exibido é atualizado sozinho).
+ */
+export const marketApi = createApi({
+  reducerPath: 'marketApi',
+  baseQuery: fetchBaseQuery({ baseUrl: API_URL }),
+  tagTypes: ['Product', 'Order'],
+  endpoints: (builder) => ({
+    getProducts: builder.query<ProductListResponse, ProductListParams>({
+      query: ({ search, page = 1, limit = 12 }) => ({
+        url: '/products',
+        params: { page, limit, ...(search ? { search } : {}) },
+      }),
+      providesTags: ['Product'],
+    }),
+    createProduct: builder.mutation<Product, ProductInput>({
+      query: (body) => ({ url: '/products', method: 'POST', body }),
+      invalidatesTags: ['Product'],
+    }),
+    updateProduct: builder.mutation<Product, { id: number; data: Partial<ProductInput> }>({
+      query: ({ id, data }) => ({ url: `/products/${id}`, method: 'PUT', body: data }),
+      invalidatesTags: ['Product'],
+    }),
+    getOrders: builder.query<Order[], void>({
+      query: () => '/orders',
+      providesTags: ['Order'],
+    }),
+    createOrder: builder.mutation<Order, CreateOrderInput>({
+      query: (body) => ({ url: '/orders', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Order'],
+    }),
+  }),
+});
+
+export const {
+  useGetProductsQuery,
+  useCreateProductMutation,
+  useUpdateProductMutation,
+  useGetOrdersQuery,
+  useCreateOrderMutation,
+} = marketApi;
+
+/** Extrai uma mensagem legível de qualquer erro do RTK Query. */
+export function getErrorMessage(error: unknown): string {
+  const fetchError = error as FetchBaseQueryError | undefined;
+  if (fetchError && 'status' in fetchError) {
+    if (fetchError.status === 'FETCH_ERROR') {
+      return 'Não foi possível conectar à API. Verifique se o backend está rodando.';
+    }
+    const body = fetchError.data as ApiErrorBody | undefined;
+    if (body?.error?.message) return body.error.message;
+  }
+  return 'Algo deu errado. Tente novamente.';
+}
+
+/** Detalhes do erro 409 de estoque insuficiente (ver backend/orderService). */
+export function getOutOfStockDetails(error: unknown) {
+  const body = (error as FetchBaseQueryError | undefined)?.data as ApiErrorBody | undefined;
+  if (body?.error?.code !== 'INSUFFICIENT_STOCK') return [];
+  const details = body.error.details as {
+    products?: Array<{ productId: number; name: string; requested: number; available: number }>;
+  };
+  return details?.products ?? [];
+}
