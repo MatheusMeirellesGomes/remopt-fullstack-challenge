@@ -48,6 +48,18 @@ services:
       retries: 20
       start_period: 10s
 
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
   backend-tests:
     profiles: ["test"]
     build:
@@ -62,6 +74,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  frontend-tests:
+    profiles: ["test"]
+    build:
+      context: ./frontend
+      target: test
 
 volumes:
   db-data:
