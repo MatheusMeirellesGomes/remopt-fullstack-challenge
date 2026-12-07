@@ -1,14 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Box, Container } from '@mui/material';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Notifier } from '@/components/Notifier';
 import { Providers } from '@/components/Providers';
 
-// Fontes baixadas no build e servidas pelo próprio Next (sem depender do Google em produção)
-const display = Fraunces({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
-const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+const display = localFont({
+  src: './fonts/fraunces-latin.woff2',
+  weight: '100 900',
+  variable: '--font-display',
+  display: 'swap',
+});
+const body = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '200 800',
+  variable: '--font-body',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Quitanda · mercado online',
