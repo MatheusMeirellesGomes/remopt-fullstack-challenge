@@ -1,4 +1,6 @@
-import { Box, Stack, Typography } from '@mui/material';
+import ShoppingBasketOutlined from '@mui/icons-material/ShoppingBasketOutlined';
+import { Box, Button, Stack, Typography } from '@mui/material';
+import Link from 'next/link';
 import { brand } from '@/theme/theme';
 
 /** Faixa de boas-vindas no topo do catálogo. */
@@ -25,8 +27,18 @@ export function Hero() {
           Seu mercado de bairro
         </Typography>
         <Typography sx={{ opacity: 0.85, fontSize: { xs: 14, md: 17 } }}>
-          Escolha seus produtos e acompanhe o estoque em tempo real.
+          Encontre produtos para cada refeição.
         </Typography>
+        <Button
+          component={Link}
+          href="/cestas"
+          variant="contained"
+          color="secondary"
+          startIcon={<ShoppingBasketOutlined />}
+          sx={{ alignSelf: 'flex-start', mt: 1 }}
+        >
+          Monte sua cesta
+        </Button>
       </Stack>
       <Box
         aria-hidden

@@ -14,6 +14,21 @@ const productImages = new Map([
   ['Suco de laranja 1L', 'suco'],
   ['Tomate italiano 1kg', 'tomate'],
   ['Água com gás 500ml', 'agua-com-gas'],
+  ['Filé de peito de frango 500g', 'file-frango'],
+  ['Bife de alcatra 500g', 'alcatra'],
+  ['Bisteca suína 500g', 'bisteca'],
+  ['Carne moída de patinho 500g', 'patinho-moido'],
+  ['Batata frita congelada 400g', 'batata-frita'],
+  ['Feijão preto 500g', 'feijao-preto'],
+  ['Espaguete 500g', 'espaguete'],
+  ['Molho de tomate 300g', 'molho-tomate'],
+  ['Pão francês (4 unidades)', 'pao-frances'],
+  ['Ovos caipiras (6 unidades)', 'ovos'],
+  ['Maçã gala 500g', 'maca'],
+  ['Alface crespa (unidade)', 'alface'],
+  ['Cenoura 500g', 'cenoura'],
+  ['Iogurte natural 170g', 'iogurte'],
+  ['Uva verde 500g', 'uva'],
 ]);
 
 export function getProductImage(name: string) {

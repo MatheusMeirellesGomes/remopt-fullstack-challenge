@@ -14,6 +14,9 @@ const styles: Record<string, CategoryStyle> = {
   Laticínios: { emoji: '🧀', gradient: 'linear-gradient(135deg, #FFF4CC 0%, #F6E09A 100%)' },
   Bebidas: { emoji: '🧃', gradient: 'linear-gradient(135deg, #FFE2CC 0%, #F8C29A 100%)' },
   Doces: { emoji: '🍫', gradient: 'linear-gradient(135deg, #F3DCE0 0%, #E5B9C1 100%)' },
+  Carnes: { emoji: '🥩', gradient: 'linear-gradient(135deg, #F7E4DB 0%, #ECBEB0 100%)' },
+  Congelados: { emoji: '🍟', gradient: 'linear-gradient(135deg, #FFF1CC 0%, #ECD29B 100%)' },
+  Ovos: { emoji: '🥚', gradient: 'linear-gradient(135deg, #F8EAD8 0%, #EBCBA5 100%)' },
   Limpeza: { emoji: '🧼', gradient: 'linear-gradient(135deg, #DDEBF5 0%, #B8D3E8 100%)' },
 };
 

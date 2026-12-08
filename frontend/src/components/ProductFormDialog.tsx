@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogTitle,
   InputAdornment,
+  MenuItem,
   Stack,
   TextField,
 } from '@mui/material';
@@ -19,6 +20,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { notify } from '@/store/notificationSlice';
 import type { Product } from '@/types';
 import { CATEGORIES } from '@/utils/categories';
+import { mealGroupLabels, type MealGroup } from '@/utils/mealBasket';
 import { centsToInput, parseBRLToCents } from '@/utils/money';
 
 interface ProductFormDialogProps {
@@ -31,12 +33,13 @@ interface ProductFormDialogProps {
 interface FormState {
   name: string;
   category: string;
+  mealGroup: MealGroup | '';
   price: string;
   stock: string;
   description: string;
 }
 
-const emptyForm: FormState = { name: '', category: 'Mercearia', price: '', stock: '0', description: '' };
+const emptyForm: FormState = { name: '', category: 'Mercearia', mealGroup: '', price: '', stock: '0', description: '' };
 
 /** Valida no frontend para dar feedback rápido (o backend valida de novo). */
 function validate(form: FormState) {
@@ -70,6 +73,7 @@ export function ProductFormDialog({ open, product, onClose }: ProductFormDialogP
         ? {
             name: product.name,
             category: product.category,
+            mealGroup: product.mealGroup ?? '',
             price: centsToInput(product.priceCents),
             stock: String(product.stock),
             description: product.description ?? '',
@@ -92,6 +96,7 @@ export function ProductFormDialog({ open, product, onClose }: ProductFormDialogP
     const data = {
       name: form.name.trim(),
       category: form.category.trim(),
+      mealGroup: form.mealGroup || null,
       description: form.description.trim() || null,
       priceCents,
       stock,
@@ -143,6 +148,20 @@ export function ProductFormDialog({ open, product, onClose }: ProductFormDialogP
                 />
               )}
             />
+            <TextField
+              select
+              label="Grupo nas cestas"
+              value={form.mealGroup || 'none'}
+              onChange={(event) => setForm((current) => ({
+                ...current,
+                mealGroup: event.target.value === 'none' ? '' : event.target.value as MealGroup,
+              }))}
+            >
+              <MenuItem value="none">Fora das recomendações</MenuItem>
+              {Object.entries(mealGroupLabels).map(([group, label]) => (
+                <MenuItem key={group} value={group}>{label}</MenuItem>
+              ))}
+            </TextField>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
                 label="Preço"

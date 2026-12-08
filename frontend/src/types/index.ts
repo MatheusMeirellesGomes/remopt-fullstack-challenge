@@ -1,3 +1,5 @@
+import type { MealGroup } from '@/utils/mealBasket';
+
 /** Tipos compartilhados: espelham o formato JSON devolvido pela API. */
 
 export interface Product {
@@ -5,6 +7,7 @@ export interface Product {
   name: string;
   description: string | null;
   category: string;
+  mealGroup?: MealGroup | null;
   priceCents: number;
   stock: number;
   createdAt: string;
@@ -34,6 +37,7 @@ export interface ProductInput {
   name: string;
   description?: string | null;
   category: string;
+  mealGroup?: MealGroup | null;
   priceCents: number;
   stock: number;
 }

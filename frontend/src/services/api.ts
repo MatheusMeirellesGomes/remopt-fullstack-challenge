@@ -40,6 +40,10 @@ export const marketApi = createApi({
       query: () => '/products/categories',
       providesTags: ['Product'],
     }),
+    getMealProducts: builder.query<Product[], void>({
+      query: () => '/products/meal-options',
+      providesTags: ['Product'],
+    }),
     getReorderProducts: builder.query<Record<number, Product>, number[]>({
       async queryFn(ids, _api, _extraOptions, fetchProduct) {
         const responses = await Promise.all(
@@ -79,6 +83,7 @@ export const {
   useGetProductsQuery,
   useGetProductCategoriesQuery,
   useGetReorderProductsQuery,
+  useLazyGetMealProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useGetOrdersQuery,
