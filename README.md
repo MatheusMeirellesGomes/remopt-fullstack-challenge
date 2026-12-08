@@ -92,9 +92,25 @@ docker compose --profile test run --rm frontend-tests
 **Sem Docker:** `cd backend && npm test` (precisa de um PostgreSQL com o banco `mercado_test`) e
 `cd frontend && npm test`.
 
+### Teste ponta a ponta (Chromium)
+
+Em uma instância de demonstração com o catálogo inicial, suba o Compose e rode os comandos abaixo.
+O teste cria um pedido real e baixa o estoque. Use um banco descartável.
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+O cenário monta uma cesta de jantar, simula aumento de preço, confirma que a primeira tentativa
+preserva o estoque e finaliza após revisar o novo total. Ele verifica também o histórico.
+Use `E2E_WEB_URL` e `E2E_API_URL` para apontar para portas alternativas.
+
 ### O que os testes cobrem
 
-**Backend: 46 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
+**Backend: 47 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
 
 | Cenário | Arquivo |
 |---|---|
@@ -134,7 +150,8 @@ docker compose --profile test run --rm frontend-tests
   total; a quantidade nunca passa do estoque.
 - Finalizar compra: o backend confere existência e estoque, registra data, total e itens (com
   preço unitário do momento), baixa o estoque, tudo em uma transação. Se faltar estoque, nada é
-  gravado e a tela mostra qual produto faltou.
+  gravado e a tela mostra qual produto faltou. Se o total mudar, o carrinho exibe os preços
+  atualizados e pede uma nova confirmação.
 - Após a compra: carrinho esvaziado, diálogo de confirmação e estoque do catálogo atualizado.
 - Histórico de compras com data, total e itens.
 
@@ -322,7 +339,7 @@ Base: `http://localhost:3001/api`. Todas recebem e devolvem JSON. Valores em din
 | GET | `/products/:id` | id na URL | `200 Product` · `400` · `404` |
 | POST | `/products` | `{ name, category?, description?, mealGroup?, priceCents, stock }` | `201 Product` · `400` · `409` (nome repetido) |
 | PUT | `/products/:id` | qualquer subconjunto dos campos acima | `200 Product` · `400` · `404` · `409` |
-| POST | `/orders` | `{ items: [{ productId, quantity }] }` | `201 Order` · `400` · `404` · `409` · `422` |
+| POST | `/orders` | `{ items: [{ productId, quantity }], expectedTotalCents? }` | `201 Order` · `400` · `404` · `409` · `422` |
 | GET | `/orders` | nada | `200 Order[]` (mais recente primeiro, com itens) |
 | GET | `/orders/:id` | id na URL | `200 Order` · `400` · `404` |
 
@@ -442,9 +459,11 @@ explicar e testar.
 **3. Defesa em profundidade.** Validação no frontend (UX) → validação Zod na API → regra no
 service → `CHECK (stock >= 0)` no banco. O frontend nunca é a fonte da verdade.
 
-**4. O preço e o total vêm do banco.** O corpo da compra só aceita `productId` e `quantity`
-(campos extras são descartados pelo Zod). O teste "ignora qualquer preço enviado pelo frontend"
-comprova isso.
+**4. O preço e o total vêm do banco.** Cada item envia `productId` e `quantity`. O campo
+opcional `expectedTotalCents` representa o total mostrado no carrinho. A transação compara esse
+valor com o total calculado no servidor. Se forem diferentes, a API devolve `409 PRICE_CHANGED`
+com os preços atualizados, sem gravar pedido ou baixar estoque. O teste que envia preços extras
+nos itens verifica que o backend usa os valores do banco.
 
 **5. Itens repetidos são somados.** `[{id:1, q:2}, {id:1, q:3}]` vira uma linha com quantidade 5,
 para a checagem de estoque considerar o total.
@@ -491,15 +510,14 @@ em WebP. O cartão de um novo produto usa o emoji e o gradiente da categoria.
 
 - Autenticação (usuário comum e administrador) e histórico por usuário.
 - Paginação também no histórico de compras.
-- Testes ponta a ponta no navegador (Playwright) cobrindo o fluxo completo.
+- Ampliar os testes ponta a ponta para recompra e administração.
 - Upload de imagens pelo painel administrativo.
 - Documentação interativa da API (OpenAPI/Swagger).
 - Coluna `BIGINT` para totais muito altos (hoje o limite é o de `INTEGER`, cerca de R$ 21 milhões
   por compra, e a API responde `422` acima disso).
 - Logs estruturados e métricas.
-- `npm audit` aponta um alerta no `postcss` usado internamente pelo Next 15 durante o *build*; a
-  correção exige migrar para o Next 16, o que deixei de fora para não arriscar a estabilidade
-  dentro do prazo. Ele não é executado em produção com entrada do usuário.
+- Revisar os alertas do `npm audit --omit=dev` no frontend. Na verificação final, a ferramenta
+  apontou Next.js e PostCSS e propôs uma atualização de versão principal do Next.js.
 
 ---
 
@@ -535,3 +553,6 @@ implementação inicial:
 - Na expansão das cestas, usei o **Codex** para implementar a classificação dos produtos, a migração,
   o cálculo por orçamento e os testes. Também gerei as 15 novas ilustrações da mesma forma que as
   do catálogo inicial. Validei as três refeições no Chromium e o checkout de uma cesta de jantar.
+
+- Na revisão final, usei o **Codex** para implementar a confirmação de preço atualizado e
+  versionar o cenário ponta a ponta de cesta e checkout com Playwright.

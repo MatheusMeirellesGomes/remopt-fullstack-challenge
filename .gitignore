@@ -17,3 +17,7 @@ coverage/
 .idea/
 *.log
 *.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
