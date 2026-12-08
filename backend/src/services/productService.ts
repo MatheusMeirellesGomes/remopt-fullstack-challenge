@@ -46,6 +46,13 @@ export async function listProductCategories() {
   return products.map((product) => product.category);
 }
 
+export async function listMealProducts() {
+  return Product.findAll({
+    where: { mealGroup: { [Op.ne]: null } },
+    order: [['priceCents', 'ASC'], ['id', 'ASC']],
+  });
+}
+
 export async function getProductById(id: number) {
   const product = await Product.findByPk(id);
   if (!product) {

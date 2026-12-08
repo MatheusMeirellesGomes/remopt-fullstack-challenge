@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEAL_GROUPS } from '../models/mealGroups';
 
 export const MAX_PRICE_CENTS = 10_000_000; // R$ 100.000,00
 export const MAX_STOCK = 100_000;
@@ -39,6 +40,7 @@ export const createProductSchema = z.object({
     .min(2, 'A categoria precisa ter pelo menos 2 caracteres.')
     .max(50, 'A categoria pode ter no máximo 50 caracteres.')
     .default('Mercearia'),
+  mealGroup: z.enum(MEAL_GROUPS).nullish(),
   priceCents: z
     .number({ required_error: 'O preço é obrigatório.', invalid_type_error: 'O preço precisa ser um número.' })
     .int('O preço deve ser enviado em centavos (número inteiro).')

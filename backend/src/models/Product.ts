@@ -6,6 +6,7 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/database';
+import type { MealGroup } from './mealGroups';
 
 /**
  * Produto à venda.
@@ -17,6 +18,7 @@ export class Product extends Model<InferAttributes<Product>, InferCreationAttrib
   declare name: string;
   declare description: string | null;
   declare category: string;
+  declare mealGroup: MealGroup | null;
   declare priceCents: number;
   declare stock: number;
   declare createdAt: CreationOptional<Date>;
@@ -29,6 +31,7 @@ Product.init(
     name: { type: DataTypes.STRING(120), allowNull: false, unique: true },
     description: { type: DataTypes.STRING(500), allowNull: true },
     category: { type: DataTypes.STRING(50), allowNull: false, defaultValue: 'Mercearia' },
+    mealGroup: { type: DataTypes.STRING(16), allowNull: true },
     priceCents: {
       type: DataTypes.INTEGER,
       allowNull: false,

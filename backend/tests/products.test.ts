@@ -68,6 +68,24 @@ describe('GET /api/products', () => {
   });
 });
 
+describe('GET /api/products/meal-options', () => {
+  it('lista os produtos classificados e devolve preço e estoque atuais', async () => {
+    await createProduct({ name: 'Detergente' });
+    const created = await api().post('/api/products').send({
+      name: 'Alface', category: 'Hortifruti', mealGroup: 'vegetable', priceCents: 449, stock: 5,
+    });
+    expect(created.status).toBe(201);
+    const updated = await api().put(`/api/products/${created.body.id}`).send({ priceCents: 399, stock: 0 });
+    expect(updated.status).toBe(200);
+
+    const response = await api().get('/api/products/meal-options');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      expect.objectContaining({ name: 'Alface', mealGroup: 'vegetable', priceCents: 399, stock: 0 }),
+    ]);
+  });
+});
+
 describe('GET /api/products/:id', () => {
   it('devolve o produto ou 404', async () => {
     const produto = await createProduct({ name: 'Arroz' });
