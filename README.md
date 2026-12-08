@@ -94,7 +94,7 @@ docker compose --profile test run --rm frontend-tests
 
 ### O que os testes cobrem
 
-**Backend: 44 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
+**Backend: 45 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
 
 | Cenário | Arquivo |
 |---|---|
@@ -108,9 +108,9 @@ docker compose --profile test run --rm frontend-tests
 | ✅ CHECK do banco impede estoque negativo mesmo fora do service | `tests/orders.test.ts` |
 | ✅ Preço vem do banco (preço enviado pelo frontend é ignorado) e o histórico guarda o preço da época | `tests/orders.test.ts` |
 | ✅ Precisão: 0,10 + 0,20 = 0,30 e 3 × 0,10 = 0,30 | `tests/orders.test.ts`, `tests/money.test.ts` |
-| ✅ Produtos: listagem, busca, paginação, cadastro, edição, validações, nome repetido (409) | `tests/products.test.ts` |
+| ✅ Produtos: listagem, busca, categorias, paginação, cadastro, edição, validações, nome repetido (409) | `tests/products.test.ts` |
 
-**Frontend: 32 testes** (Vitest + Testing Library)
+**Frontend: 33 testes** (Vitest + Testing Library)
 
 | Cenário | Arquivo |
 |---|---|
@@ -119,6 +119,7 @@ docker compose --profile test run --rm frontend-tests
 | Conversão e formatação de dinheiro (`"12,90"` → `1290`) | `src/__tests__/money.test.ts` |
 | `ProductCard`: "Esgotado" desabilitado, escolher quantidade, limite do estoque | `src/__tests__/ProductCard.test.tsx` |
 | `CartItemRow`: subtotal, alterar quantidade, remover | `src/__tests__/CartItemRow.test.tsx` |
+| Recompra: saldo disponível, preço atualizado, produto indisponível e confirmação | `src/__tests__/ReorderDialog.test.tsx` |
 
 ---
 
@@ -139,14 +140,24 @@ docker compose --profile test run --rm frontend-tests
 **Extras opcionais (todos implementados)**
 
 - 🔎 Busca de produtos por nome (sem diferenciar maiúsculas, com *debounce*).
+- 🗂️ Filtro por categoria combinado com a busca por nome e a paginação do catálogo.
 - 📄 Paginação no catálogo e no painel admin.
 - 🛠️ Painel administrativo (`/admin`) para cadastrar e editar produtos.
 - 🧠 Redux Toolkit (carrinho, notificações e RTK Query para a API).
 - 💾 Carrinho mantido depois de recarregar a página (`localStorage`).
 - 🧪 Testes no frontend.
 
-**Experiência de uso:** layout responsivo (celular e computador), *skeletons* de carregamento,
-notificações de sucesso e erro, indicador de estoque por cor (verde / "últimas unidades" /
+**Comprar novamente:** em **Minhas compras**, abra um pedido e clique em **Comprar novamente**.
+A revisão mostra os preços atuais, destaca mudanças em relação ao pedido original e informa quantas
+unidades podem entrar no carrinho, considerando estoque e itens já adicionados. Produtos esgotados
+ficam fora. **Adicionar disponíveis** leva ao carrinho, onde a compra ainda precisa ser confirmada.
+O backend revalida todos os itens na finalização.
+
+**Experiência de uso:** layout responsivo com banner compacto no celular e ilustrações locais nos 14
+produtos de exemplo. Em caso de conflito de estoque, a tela informa qual produto faltou e ajusta o
+carrinho. Em caso de falha de conexão, ela orienta a consultar o histórico caso o erro persista.
+
+A interface usa *skeletons* de carregamento, notificações de sucesso e erro, indicador de estoque por cor (verde / "últimas unidades" /
 esgotado), estados vazios, foco em acessibilidade (rótulos `aria`, navegação por teclado,
 contraste, `lang="pt-BR"`).
 
@@ -285,7 +296,8 @@ Base: `http://localhost:3001/api`. Todas recebem e devolvem JSON. Valores em din
 | Método | Caminho | Recebe | Devolve |
 |---|---|---|---|
 | GET | `/health` | nada | `200 { "status": "ok" }` |
-| GET | `/products` | query `search?`, `page?` (≥1, padrão 1), `limit?` (1–50, padrão 12) | `200 { data: Product[], pagination }` · `400` |
+| GET | `/products` | query `search?`, `category?` (nome exato), `page?` (≥1, padrão 1), `limit?` (1–50, padrão 12) | `200 { data: Product[], pagination }` · `400` |
+| GET | `/products/categories` | nada | `200 string[]` · categorias distintas em ordem alfabética |
 | GET | `/products/:id` | id na URL | `200 Product` · `400` · `404` |
 | POST | `/products` | `{ name, category?, description?, priceCents, stock }` | `201 Product` · `400` · `409` (nome repetido) |
 | PUT | `/products/:id` | qualquer subconjunto dos campos acima | `200 Product` · `400` · `404` · `409` |
@@ -295,10 +307,10 @@ Base: `http://localhost:3001/api`. Todas recebem e devolvem JSON. Valores em din
 
 ### Exemplos
 
-**Listar com busca e paginação**
+**Listar com busca, categoria e paginação**
 
 ```http
-GET /api/products?search=caf&page=1&limit=2
+GET /api/products?search=caf&category=Mercearia&page=1&limit=2
 ```
 
 ```json
@@ -440,8 +452,9 @@ endereços (um interno para o servidor do Next e um externo para o navegador). C
 sem renderização no servidor dos produtos, aceitável para este desafio.
 
 **11. Identidade visual própria.** "Quitanda" com paleta verde-floresta e laranja-açafrão, fontes
-Fraunces (títulos) e Plus Jakarta Sans (texto). Como não há fotos de produtos, cada categoria tem
-um emoji e um gradiente, o que evita depender de imagens externas.
+Fraunces (títulos) e Plus Jakarta Sans (texto). Os arquivos de fonte e suas licenças ficam no
+repositório, dispensando o Google Fonts na compilação. Os itens de exemplo têm imagens ilustrativas
+em WebP. O cartão de um novo produto usa o emoji e o gradiente da categoria.
 
 **12. Decisões que tomei por conta própria (o PDF não especifica):**
 
@@ -458,7 +471,7 @@ um emoji e um gradiente, o que evita depender de imagens externas.
 - Autenticação (usuário comum e administrador) e histórico por usuário.
 - Paginação também no histórico de compras.
 - Testes ponta a ponta no navegador (Playwright) cobrindo o fluxo completo.
-- Imagens reais de produtos (upload) e filtro por categoria.
+- Upload de imagens pelo painel administrativo.
 - Documentação interativa da API (OpenAPI/Swagger).
 - Coluna `BIGINT` para totais muito altos (hoje o limite é o de `INTEGER`, cerca de R$ 21 milhões
   por compra, e a API responde `422` acima disso).
@@ -471,14 +484,14 @@ um emoji e um gradiente, o que evita depender de imagens externas.
 
 ## Uso de inteligência artificial
 
-O enunciado permite o uso de IA, e eu usei o **Claude (Anthropic)** como par de programação
-durante todo o projeto:
+O enunciado permite o uso de IA. Usei o **Claude (Anthropic)** como par de programação na
+implementação inicial:
 
 - **Onde ajudou:** planejamento (matriz de requisitos, modelagem do banco, estrutura de pastas),
   geração da primeira versão do código do backend, do frontend e dos testes, configuração do
   Docker e redação deste README.
 - **Como conferi:**
-  - Rodei de verdade todos os testes (44 no backend contra PostgreSQL real, 32 no frontend), tanto
+  - Rodei os testes da versão inicial (44 no backend contra PostgreSQL real, 32 no frontend), tanto
     localmente quanto dentro do Docker.
   - Subi o projeto do zero com `docker compose down -v && docker compose up --build` e testei o
     fluxo completo no navegador: adicionar ao carrinho, recarregar a página, finalizar, ver o
@@ -491,3 +504,9 @@ durante todo o projeto:
     que a transação funciona.
 - O código foi escrito com comentários em português explicando o "porquê" das partes importantes,
   para que eu consiga explicar e alterar qualquer trecho na entrevista.
+
+- Na revisão, usei o **Codex** para implementar e documentar a recompra, o filtro de categoria,
+  as fontes locais, o layout compacto e as mensagens de checkout. As imagens ilustrativas do
+  catálogo foram geradas com IA e armazenadas localmente em WebP. A revisão foi conferida com
+  Docker (45 testes do backend e 33 do frontend) e no Chromium, incluindo recompra parcial após
+  mudança de preço e estoque e falha de conexão ao finalizar.
