@@ -23,7 +23,6 @@ import { getErrorMessage, useGetProductCategoriesQuery, useGetProductsQuery } fr
 import { syncWithProducts } from '@/store/cartSlice';
 import { useAppDispatch } from '@/store/hooks';
 
-// 12 por página: os 14 produtos de exemplo ocupam 2 páginas (mostra a paginação)
 const PAGE_SIZE = 12;
 
 /** Página inicial: catálogo com busca por nome e paginação. */

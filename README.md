@@ -48,7 +48,7 @@ O que acontece na subida:
 1. `db` (PostgreSQL 16) sobe e o healthcheck espera ele aceitar conexões. Na primeira vez também é
    criado o banco `mercado_test`, usado só pelos testes.
 2. `backend` espera o banco ficar saudável, **roda as migrations** (cria as tabelas) e os
-   **seeders** (14 produtos de exemplo, com estoques diferentes e um esgotado) e sobe a API.
+   **seeders** (29 produtos de exemplo, com estoques diferentes e um esgotado) e sobe a API.
    Migrations e seeders ficam registrados em tabelas de controle, então reiniciar o container
    não duplica produtos nem "reseta" o estoque.
 3. `frontend` espera a API ficar saudável e sobe o Next.js em modo produção.
@@ -94,7 +94,7 @@ docker compose --profile test run --rm frontend-tests
 
 ### O que os testes cobrem
 
-**Backend: 45 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
+**Backend: 46 testes** (Vitest + Supertest, contra um PostgreSQL de verdade, não mock)
 
 | Cenário | Arquivo |
 |---|---|
@@ -108,9 +108,9 @@ docker compose --profile test run --rm frontend-tests
 | ✅ CHECK do banco impede estoque negativo mesmo fora do service | `tests/orders.test.ts` |
 | ✅ Preço vem do banco (preço enviado pelo frontend é ignorado) e o histórico guarda o preço da época | `tests/orders.test.ts` |
 | ✅ Precisão: 0,10 + 0,20 = 0,30 e 3 × 0,10 = 0,30 | `tests/orders.test.ts`, `tests/money.test.ts` |
-| ✅ Produtos: listagem, busca, categorias, paginação, cadastro, edição, validações, nome repetido (409) | `tests/products.test.ts` |
+| ✅ Produtos: listagem, busca, categorias, paginação, cadastro, edição, classificação e opções de cesta, validações, nome repetido (409) | `tests/products.test.ts` |
 
-**Frontend: 33 testes** (Vitest + Testing Library)
+**Frontend: 35 testes** (Vitest + Testing Library)
 
 | Cenário | Arquivo |
 |---|---|
@@ -120,6 +120,7 @@ docker compose --profile test run --rm frontend-tests
 | `ProductCard`: "Esgotado" desabilitado, escolher quantidade, limite do estoque | `src/__tests__/ProductCard.test.tsx` |
 | `CartItemRow`: subtotal, alterar quantidade, remover | `src/__tests__/CartItemRow.test.tsx` |
 | Recompra: saldo disponível, preço atualizado, produto indisponível e confirmação | `src/__tests__/ReorderDialog.test.tsx` |
+| Cestas: seleção da opção mais barata, teto exato e distinção entre estoque e orçamento | `src/__tests__/mealBasket.test.ts` |
 
 ---
 
@@ -153,13 +154,32 @@ unidades podem entrar no carrinho, considerando estoque e itens já adicionados.
 ficam fora. **Adicionar disponíveis** leva ao carrinho, onde a compra ainda precisa ser confirmada.
 O backend revalida todos os itens na finalização.
 
-**Experiência de uso:** layout responsivo com banner compacto no celular e ilustrações locais nos 14
+**Monte sua cesta:** no catálogo, abra **Monte sua cesta** (`/cestas`), selecione café da manhã,
+almoço ou jantar e informe quanto quer gastar. A sugestão prioriza cobrir o maior número de
+grupos da refeição com uma unidade comercial por grupo, usando a opção disponível de menor preço.
+O cálculo é em centavos e o limite vale para os itens da cesta. A tela mostra o total, o saldo e
+os grupos que ficaram de fora por estoque ou orçamento. Itens que já estão no carrinho reduzem
+o saldo de estoque. A cesta pode ser adicionada ao carrinho para edição e confirmação.
+
+- **Café da manhã:** pão, laticínio e fruta.
+- **Almoço:** carne, base da refeição, feijão e verdura ou legume.
+- **Jantar:** carne, acompanhamento (como batata frita) e verdura ou legume.
+
+Para a demo, experimente **Jantar** com **R$ 40,00**. Com o catálogo inicial, a cesta tem bisteca,
+batata frita e alface por **R$ 29,29**. O checkout continua conferindo os preços e o estoque no
+servidor. O painel administrativo permite classificar qualquer produto em **Grupo nas cestas**.
+
+**Experiência de uso:** layout responsivo com banner compacto no celular e ilustrações locais nos 29
 produtos de exemplo. Em caso de conflito de estoque, a tela informa qual produto faltou e ajusta o
 carrinho. Em caso de falha de conexão, ela orienta a consultar o histórico caso o erro persista.
 
 A interface usa *skeletons* de carregamento, notificações de sucesso e erro, indicador de estoque por cor (verde / "últimas unidades" /
 esgotado), estados vazios, foco em acessibilidade (rótulos `aria`, navegação por teclado,
 contraste, `lang="pt-BR"`).
+
+O catálogo de exemplo inclui frango, alcatra, bisteca, patinho moído, batata frita congelada, feijão,
+macarrão, ovos e outros alimentos. A expansão roda automaticamente também em bancos já existentes,
+com o estoque e os pedidos anteriores preservados.
 
 ---
 
@@ -230,7 +250,7 @@ contraste, `lang="pt-BR"`).
 │   │   ├── database/
 │   │   │   ├── migrator.ts      # Umzug: migrations e seeders
 │   │   │   ├── migrations/      # criação das tabelas e constraints
-│   │   │   └── seeders/         # 14 produtos de exemplo
+│   │   │   └── seeders/         # 29 produtos de exemplo
 │   │   ├── models/              # Product, Order, OrderItem e relacionamentos
 │   │   ├── routes/              # /products, /orders, /health
 │   │   ├── controllers/
@@ -298,8 +318,9 @@ Base: `http://localhost:3001/api`. Todas recebem e devolvem JSON. Valores em din
 | GET | `/health` | nada | `200 { "status": "ok" }` |
 | GET | `/products` | query `search?`, `category?` (nome exato), `page?` (≥1, padrão 1), `limit?` (1–50, padrão 12) | `200 { data: Product[], pagination }` · `400` |
 | GET | `/products/categories` | nada | `200 string[]` · categorias distintas em ordem alfabética |
+| GET | `/products/meal-options` | nada | `200 Product[]` · produtos classificados para cestas, incluindo esgotados |
 | GET | `/products/:id` | id na URL | `200 Product` · `400` · `404` |
-| POST | `/products` | `{ name, category?, description?, priceCents, stock }` | `201 Product` · `400` · `409` (nome repetido) |
+| POST | `/products` | `{ name, category?, description?, mealGroup?, priceCents, stock }` | `201 Product` · `400` · `409` (nome repetido) |
 | PUT | `/products/:id` | qualquer subconjunto dos campos acima | `200 Product` · `400` · `404` · `409` |
 | POST | `/orders` | `{ items: [{ productId, quantity }] }` | `201 Order` · `400` · `404` · `409` · `422` |
 | GET | `/orders` | nada | `200 Order[]` (mais recente primeiro, com itens) |
@@ -510,3 +531,7 @@ implementação inicial:
   catálogo foram geradas com IA e armazenadas localmente em WebP. A revisão foi conferida com
   Docker (45 testes do backend e 33 do frontend) e no Chromium, incluindo recompra parcial após
   mudança de preço e estoque e falha de conexão ao finalizar.
+
+- Na expansão das cestas, usei o **Codex** para implementar a classificação dos produtos, a migração,
+  o cálculo por orçamento e os testes. Também gerei as 15 novas ilustrações da mesma forma que as
+  do catálogo inicial. Validei as três refeições no Chromium e o checkout de uma cesta de jantar.
