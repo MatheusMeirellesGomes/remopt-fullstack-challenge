@@ -112,3 +112,11 @@ export function getOutOfStockDetails(error: unknown) {
   };
   return details?.products ?? [];
 }
+
+/** Preços de referência devolvidos quando o total mudou antes de confirmar. */
+export function getUpdatedPrices(error: unknown) {
+  const body = (error as FetchBaseQueryError | undefined)?.data as ApiErrorBody | undefined;
+  if (body?.error?.code !== 'PRICE_CHANGED') return [];
+  const details = body.error.details as { products?: Array<Pick<Product, 'id' | 'stock' | 'priceCents'>> };
+  return details?.products ?? [];
+}

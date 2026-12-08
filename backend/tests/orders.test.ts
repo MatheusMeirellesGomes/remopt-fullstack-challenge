@@ -5,6 +5,25 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
+it('preserva pedido e estoque até a confirmação do preço atualizado', async () => {
+  const product = await createProduct({ priceCents: 175, stock: 3 });
+  const items = [{ productId: product.id, quantity: 2 }];
+
+  const conflict = await api().post('/api/orders').send({ items, expectedTotalCents: 300 });
+  expect(conflict.status).toBe(409);
+  expect(conflict.body.error).toMatchObject({
+    code: 'PRICE_CHANGED',
+    details: { products: [{ id: product.id, priceCents: 175, stock: 3 }] },
+  });
+  expect(await countOrders()).toEqual({ orders: 0, items: 0 });
+  expect(await stockOf(product.id)).toBe(3);
+
+  const confirmed = await api().post('/api/orders').send({ items, expectedTotalCents: 350 });
+  expect(confirmed.status).toBe(201);
+  expect(confirmed.body.totalCents).toBe(350);
+  expect(await stockOf(product.id)).toBe(1);
+});
+
 describe('POST /api/orders - compra com sucesso', () => {
   it('registra a compra, os itens e diminui o estoque', async () => {
     const cafe = await createProduct({ name: 'Café', priceCents: 1890, stock: 10 });

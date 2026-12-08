@@ -60,6 +60,7 @@ export interface Order {
 }
 
 export interface CreateOrderInput {
+  expectedTotalCents?: number;
   items: Array<{ productId: number; quantity: number }>;
 }
 

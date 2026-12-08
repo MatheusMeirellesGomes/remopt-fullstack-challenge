@@ -20,7 +20,7 @@ import { useState } from 'react';
 import { CartItemRow } from '@/components/CartItemRow';
 import { EmptyState } from '@/components/EmptyState';
 import { OrderSuccessDialog } from '@/components/OrderSuccessDialog';
-import { getErrorMessage, getOutOfStockDetails, useCreateOrderMutation } from '@/services/api';
+import { getErrorMessage, getOutOfStockDetails, getUpdatedPrices, useCreateOrderMutation } from '@/services/api';
 import {
   clearCart,
   selectCartCount,
@@ -43,24 +43,33 @@ export default function CartPage() {
 
   const [createOrder, { isLoading }] = useCreateOrderMutation();
   const [checkoutError, setCheckoutError] = useState<{ message: string; cartAdjusted: boolean } | null>(null);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   /**
    * Fluxo da compra:
-   *  1. Envia só { productId, quantity } para a API (nada de preço).
+   *  1. Envia os itens e o total exibido para detectar mudanças no preço.
    *  2. Sucesso: limpa o carrinho e mostra a confirmação. O RTK Query
    *     invalida a tag "Product", então o catálogo busca o estoque novo.
    *  3. Erro 409: mostra qual produto não tem estoque e ajusta o carrinho.
    */
   const handleCheckout = async () => {
     setCheckoutError(null);
+    setPriceNotice(null);
     try {
       const order = await createOrder({
+        expectedTotalCents: totalCents,
         items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
       }).unwrap();
       dispatch(clearCart());
       setConfirmedOrder(order);
     } catch (error) {
+      const updatedPrices = getUpdatedPrices(error);
+      if (updatedPrices.length) {
+        dispatch(syncWithProducts(updatedPrices));
+        setPriceNotice(getErrorMessage(error));
+        return;
+      }
       const outOfStock = getOutOfStockDetails(error);
       if (outOfStock.length > 0) {
         // Atualiza o estoque conhecido para o que o backend informou
@@ -86,6 +95,13 @@ export default function CartPage() {
       <Typography variant="h3" component="h1" sx={{ fontSize: { xs: 30, md: 40 }, mb: 3 }}>
         Seu carrinho
       </Typography>
+
+      {priceNotice && (
+        <Alert severity="warning" sx={{ mb: 3 }} onClose={() => setPriceNotice(null)}>
+          <AlertTitle>Revise o novo total</AlertTitle>
+          {priceNotice}
+        </Alert>
+      )}
 
       {checkoutError && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setCheckoutError(null)}>

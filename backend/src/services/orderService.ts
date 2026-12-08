@@ -97,6 +97,17 @@ export async function createOrder(input: CreateOrderInput) {
       );
     }
 
+    if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totalCents) {
+      throw new AppError(
+        409,
+        'PRICE_CHANGED',
+        `Os preços foram atualizados. O novo total é ${formatBRL(totalCents)}. Revise o carrinho antes de confirmar.`,
+        {
+          products: products.map(({ id, priceCents, stock }) => ({ id, priceCents, stock })),
+        },
+      );
+    }
+
     // 4. Registra a compra e os itens
     const order = await Order.create({ totalCents }, { transaction });
     await OrderItem.bulkCreate(

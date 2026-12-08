@@ -5,11 +5,12 @@ export const MAX_QUANTITY_PER_ITEM = 10_000;
 
 /**
  * Corpo de POST /api/orders.
- * Repare que o frontend envia SÓ o id do produto e a quantidade.
- * Preço e total são calculados no backend, com os valores do banco.
+ * O total opcional da tela serve apenas para detectar alterações de preço.
+ * A cobrança é calculada com os valores do banco.
  */
 export const createOrderSchema = z.object(
   {
+    expectedTotalCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
     items: z
       .array(
         z.object({
